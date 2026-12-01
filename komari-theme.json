@@ -2,9 +2,9 @@
   "name": "Midnight Observatory",
   "short": "midnight-observatory",
   "description": "A midnight-glass observatory theme for Komari Monitor — hero fleet signal, live leaderboard, starfield background, alert thresholds, Vietnamese/English. No build step, single static page.",
-  "version": "1.3.10",
+  "version": "1.3.11",
   "author": "danhthanh4182",
-  "url": "https://github.com/danhthanh4182/komari-theme-midnight-observatory",
+  "url": "",
   "preview": "preview.png",
   "configuration": {
     "type": "managed",
@@ -75,6 +75,18 @@
       {
         "key": "heroTextEn",
         "name": "Hero text (English)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "heroTitleWord",
+        "name": "Hero title — first word",
+        "type": "string",
+        "default": "Server"
+      },
+      {
+        "key": "heroTextZh",
+        "name": "Dòng giới thiệu hero (中文)",
         "type": "string",
         "default": ""
       },
@@ -163,7 +175,7 @@
         "name": "Default language",
         "type": "select",
         "default": "vi",
-        "options": "vi,en"
+        "options": "vi,en,zh"
       },
       {
         "key": "refreshRate",

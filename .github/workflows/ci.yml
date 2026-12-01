@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate manifest
+        run: |
+          node -e '
+            const m = require("./komari-theme.json");
+            for (const k of ["name","short","version","author","description"]) {
+              if (!m[k]) { console.error("missing field:", k); process.exit(1); }
+            }
+            if (m.short !== "midnight-observatory") { console.error("unexpected short:", m.short); process.exit(1); }
+            console.log("manifest OK:", m.name, m.version);
+          '
+      - name: Check tag matches manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VER=$(node -p "require('./komari-theme.json').version")
+          if [ "$TAG" != "$VER" ]; then echo "tag $TAG != manifest $VER"; exit 1; fi
+          echo "version match: $VER"
+      - name: Syntax-check the theme script
+        run: |
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+            if (!blocks.length) { console.error("no script blocks found"); process.exit(1); }
+            blocks.forEach((b, i) => fs.writeFileSync(`/tmp/block-${i}.js`, b));
+            console.log("script blocks:", blocks.length);
+          '
+          for f in /tmp/block-*.js; do node --check "$f"; done
+          echo "script syntax OK"
+      - name: Build theme package
+        run: |
+          zip -r midnight-observatory.zip komari-theme.json dist preview.png README.md LICENSE
+          unzip -l midnight-observatory.zip
+          test "$(unzip -Z1 midnight-observatory.zip | grep -c '^komari-theme.json$')" = "1"
+          sha256sum midnight-observatory.zip | tee sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midnight-observatory-${{ github.ref_name }}
+          path: |
+            midnight-observatory.zip
+            sha256.txt
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build theme package
+        run: |
+          zip -r midnight-observatory-${{ github.ref_name }}.zip komari-theme.json dist preview.png README.md LICENSE
+          echo "SHA256=$(sha256sum midnight-observatory-${{ github.ref_name }}.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: midnight-observatory-${{ github.ref_name }}.zip
+          body: |
+            Midnight Observatory ${{ github.ref_name }} — a glass observatory theme for Komari Monitor.
+
+            Install: download the ZIP and upload it in Komari admin → Theme Management, or place the files under `data/theme/midnight-observatory/`.
+
+            SHA-256: `${{ env.SHA256 }}`

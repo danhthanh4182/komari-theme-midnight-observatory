@@ -2,7 +2,7 @@
   "name": "Midnight Observatory",
   "short": "midnight-observatory",
   "description": "A midnight-glass observatory theme for Komari Monitor — hero fleet signal, live leaderboard, starfield background, alert thresholds, Vietnamese/English. No build step, single static page.",
-  "version": "1.3.9",
+  "version": "1.3.10",
   "author": "danhthanh4182",
   "url": "https://github.com/danhthanh4182/komari-theme-midnight-observatory",
   "preview": "preview.png",

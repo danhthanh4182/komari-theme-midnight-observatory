@@ -762,14 +762,20 @@ function clock(){
   $("clockDate").textContent = now.toLocaleDateString(effLang() === "vi" ? "vi-VN" : "en-GB",
     { weekday:"short", day:"2-digit", month:"2-digit", year:"numeric", timeZone:"Asia/Bangkok" });
 }
-window.addEventListener("load", () => setTimeout(() => {
+window.addEventListener("load", () => {
   const probe = document.createElement("span");
   probe.className = "fi fi-sg"; probe.style.cssText = "position:absolute;visibility:hidden;width:20px;height:15px";
   document.body.appendChild(probe);
-  const bg = getComputedStyle(probe).backgroundImage;
-  if (!bg || bg === "none") document.body.classList.add("noflags");
-  probe.remove();
-}, 600));
+  let tries = 0;
+  const check = () => {
+    const bg = getComputedStyle(probe).backgroundImage;
+    if (bg && bg !== "none") { document.body.classList.remove("noflags"); probe.remove(); return; }
+    if (++tries >= 5) { document.body.classList.add("noflags"); probe.remove(); return; }
+    document.body.classList.add("noflags");
+    setTimeout(check, 1200);
+  };
+  setTimeout(check, 600);
+});
 if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
   let spotEl = null, spotEvt = null, spotPending = false;
   document.addEventListener("pointermove", e => {

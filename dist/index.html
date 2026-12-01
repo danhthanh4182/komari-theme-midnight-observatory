@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DanhThanh Monitor</title>
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/css/flag-icons.min.css">
+<style>
+  :root{
+    --bg0:#05091a; --bg1:#0a1430; --card:rgba(148,184,255,.055); --card2:rgba(148,184,255,.09);
+    --line:rgba(125,180,255,.16); --txt:#eaf2ff; --mut:#93a7cf; --dim:#64769e;
+    --a1:#38bdf8; --a2:#2dd4bf; --gold:#f5c66b; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --sparkbg:rgba(10,20,48,.45);
+  }
+  [data-appearance="light"]{
+    --bg0:#eef3fd; --bg1:#dbe7fb; --card:rgba(255,255,255,.66); --card2:rgba(255,255,255,.85);
+    --line:rgba(37,80,160,.18); --txt:#12233f; --mut:#47608c; --dim:#7186ab;
+    --sparkbg:rgba(255,255,255,.55);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--txt);
+    background:
+      radial-gradient(900px 480px at 85% -10%, color-mix(in srgb, var(--a1) 16%, transparent), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, color-mix(in srgb, var(--a2) 11%, transparent), transparent 60%),
+      radial-gradient(600px 300px at 50% 120%, rgba(139,92,246,.10), transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg0) 55%);
+    background-attachment:fixed;
+    padding:26px clamp(14px,4vw,44px) 34px;
+  }
+  body[data-bg="circuit"]{
+    background-image:
+      radial-gradient(900px 480px at 85% -10%, color-mix(in srgb, var(--a1) 14%, transparent), transparent 60%),
+      linear-gradient(color-mix(in srgb, var(--a1) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--a1) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(160deg, var(--bg1), var(--bg0) 55%);
+    background-size:auto, 44px 44px, 44px 44px, auto;
+  }
+  #stars{position:fixed; inset:0; z-index:0; pointer-events:none}
+  .wrap{max-width:1180px; margin:0 auto; position:relative; z-index:1}
+  header{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .logo{width:54px; height:54px; border-radius:16px; box-shadow:0 8px 30px color-mix(in srgb, var(--a1) 35%, transparent); border:1px solid var(--line)}
+  h1{font-size:clamp(21px,3.4vw,30px); font-weight:800; letter-spacing:.2px}
+  h1 .accent{background:linear-gradient(90deg,var(--a1),var(--a2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{color:var(--mut); font-size:13px; margin-top:3px}
+  .spacer{flex:1}
+  .clock{font-family:"JetBrains Mono",monospace; font-size:14px; color:var(--mut); text-align:right}
+  .clock b{display:block; color:var(--txt); font-size:19px}
+  .langbtn{cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--txt);
+    padding:8px 14px; border-radius:999px; font:600 12.5px "Be Vietnam Pro",sans-serif; transition:.2s}
+  .langbtn:hover{background:var(--card2)}
+  .announce{display:none; margin-top:18px; padding:11px 16px; border-radius:14px; font-size:13.5px;
+    background:color-mix(in srgb, var(--gold) 10%, transparent); border:1px solid color-mix(in srgb, var(--gold) 40%, transparent); color:var(--txt)}
+  .hero{margin-top:20px; border:1px solid var(--line); border-radius:24px; overflow:hidden; position:relative;
+    background:linear-gradient(120deg, color-mix(in srgb, var(--a1) 10%, transparent), transparent 55%), var(--card); backdrop-filter:blur(8px)}
+  .hero-in{display:grid; grid-template-columns:1.05fr 1fr; gap:10px; padding:26px 28px 20px}
+  @media (max-width:820px){ .hero-in{grid-template-columns:1fr} }
+  .hero .kick{font-size:11px; letter-spacing:.28em; color:var(--a1); font-weight:700; text-transform:uppercase}
+  .hero h2{font-size:clamp(30px,4.6vw,46px); font-weight:800; line-height:1.08; margin-top:9px}
+  .hero h2 .accent{background:linear-gradient(90deg,var(--a1),var(--a2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .hero .htext{color:var(--mut); font-size:14px; line-height:1.65; margin-top:11px; max-width:46ch}
+  .hchips{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px}
+  .hchip{font-size:12px; font-weight:600; padding:6px 12px; border-radius:10px; border:1px solid var(--line);
+    background:color-mix(in srgb, var(--a1) 6%, transparent); font-variant-numeric:tabular-nums}
+  .hchip b{color:var(--a1)}
+  .hero-chart{display:flex; flex-direction:column}
+  .hero-chart .spark-lab{margin-bottom:2px}
+  canvas.heroSpark{width:100%; height:150px; display:block}
+  .hero-band{display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--line)}
+  @media (max-width:820px){ .hero-band{grid-template-columns:repeat(2,1fr)} }
+  .hb{padding:14px 20px 13px; position:relative}
+  .hb + .hb{border-left:1px solid var(--line)}
+  .hb .v{font-size:clamp(19px,2.6vw,26px); font-weight:800; font-variant-numeric:tabular-nums}
+  .hb .k{font-size:11.5px; color:var(--mut); margin-top:3px}
+  .hb::after{content:""; position:absolute; left:20px; right:20px; bottom:0; height:2px; border-radius:2px;
+    background:linear-gradient(90deg,var(--a1),transparent)}
+  .hb:nth-child(2)::after{background:linear-gradient(90deg,var(--a2),transparent)}
+  .hb:nth-child(3)::after{background:linear-gradient(90deg,var(--gold),transparent)}
+  .hb:nth-child(4)::after{background:linear-gradient(90deg,var(--violet,#a78bfa),transparent)}
+  .strip{display:grid; grid-template-columns:repeat(auto-fit,minmax(172px,1fr)); gap:13px; margin:18px 0 4px}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 16px; position:relative; overflow:hidden}
+  .stat::before{content:""; position:absolute; inset:0 0 auto 0; height:1px; background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--a1) 55%, transparent),transparent)}
+  .stat .k{font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); font-weight:600}
+  .stat .v{font-size:22px; font-weight:800; margin-top:6px; font-variant-numeric:tabular-nums; line-height:1.15}
+  .stat .d{font-size:12px; color:var(--mut); margin-top:3px; font-variant-numeric:tabular-nums; line-height:1.3}
+  .stat .bar{margin-top:9px}
+  .sect{display:flex; align-items:center; gap:14px; margin:26px 0 14px; flex-wrap:wrap}
+  .sect h3{font-size:20px; font-weight:800}
+  .sect .cnt{color:var(--dim); font-size:12.5px}
+  .sect .tools{margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .seg{display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .seg button{cursor:pointer; border:0; background:transparent; color:var(--mut); font:600 12px "Be Vietnam Pro"; padding:7px 11px}
+  .seg button.act{background:color-mix(in srgb, var(--a1) 18%, transparent); color:var(--txt)}
+  .search{border:1px solid var(--line); background:var(--card); color:var(--txt); border-radius:10px;
+    padding:7px 12px; font:500 12.5px "Be Vietnam Pro"; width:190px; outline:none}
+  .search:focus{border-color:color-mix(in srgb, var(--a1) 45%, transparent)}
+  .board{border:1px solid var(--line); border-radius:20px; background:var(--card); padding:16px 18px; margin-top:18px}
+  .board h4{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:700}
+  .brow{display:grid; grid-template-columns:26px 1fr auto; gap:6px 12px; align-items:center; margin-top:11px}
+  .brow .rk{font:700 13px "JetBrains Mono",monospace; color:var(--a1)}
+  .brow .nm{font-size:13.5px; font-weight:600}
+  .brow .vl{font-size:13px; font-variant-numeric:tabular-nums; color:var(--mut)}
+  .brow .bar{grid-column:2 / 4}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(350px,1fr)); gap:16px}
+  .grid.cols2{grid-template-columns:repeat(auto-fill,minmax(430px,1fr))}
+  .grid.cols4{grid-template-columns:repeat(auto-fill,minmax(262px,1fr))}
+  .node{background:linear-gradient(165deg, color-mix(in srgb, var(--a1) 7%, transparent), transparent 70%);
+    background-color:var(--card);
+    border:1px solid var(--line); border-radius:22px; padding:19px 19px 15px; backdrop-filter:blur(8px);
+    box-shadow:0 14px 40px rgba(0,0,0,.28); transition:.25s; position:relative; overflow:hidden}
+  .node::before{content:""; position:absolute; inset:0 0 auto 0; height:1px; background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--a1) 55%, transparent),transparent)}
+  .node:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--a1) 38%, transparent)}
+  .node::after, .stat::after, .hero::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:radial-gradient(430px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--a1) 23%, transparent), color-mix(in srgb, var(--a2) 7%, transparent) 45%, transparent 68%);
+    opacity:0; transition:opacity .35s}
+  .node:hover::after, .stat:hover::after, .hero:hover::after{opacity:1}
+  body.nospot .node::after, body.nospot .stat::after, body.nospot .hero::after{display:none}
+  .stat, .hero{position:relative}
+  .compact .node{padding:14px 15px 11px}
+  .compact .rings svg{width:70px; height:70px}
+  .compact canvas.spark{height:38px}
+  .nhead{display:flex; align-items:center; gap:11px}
+  .flag{font-size:27px; line-height:1}
+
+  .node{cursor:pointer}
+  .nfoot{display:flex; justify-content:space-between; gap:10px; align-items:center}
+  .dhint{color:var(--a1); font-weight:600; white-space:nowrap}
+  .brow{cursor:pointer}
+  .doverlay{position:fixed; inset:0; z-index:60; background:rgba(3,6,16,.84); backdrop-filter:blur(5px);
+    display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:3.5vh 14px 5vh}
+  .doverlay[hidden]{display:none}
+  .dsheet{width:min(1020px, 100%); background:linear-gradient(180deg, color-mix(in srgb, var(--card) 88%, #0a1230), var(--card));
+    border:1px solid var(--line); border-radius:24px; padding:22px 22px 18px; box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .dhead{display:flex; align-items:center; gap:14px}
+  .dhead .flag .flagfi{width:52px; height:39px}
+  .dtitle{flex:1; min-width:0}
+  .dclose{background:var(--card2); border:1px solid var(--line); color:var(--txt); width:36px; height:36px;
+    border-radius:12px; cursor:pointer; font-size:15px; flex:none}
+  .dclose:hover{border-color:color-mix(in srgb, var(--a1) 45%, transparent)}
+  .dranges{display:flex; gap:8px; margin:16px 0 4px; flex-wrap:wrap}
+  .dranges button{background:var(--card2); border:1px solid var(--line); color:var(--mut); padding:6px 14px;
+    border-radius:999px; cursor:pointer; font:inherit; font-size:12.5px; font-weight:600}
+  .dranges button.on{color:#06121f; background:linear-gradient(90deg, var(--a1), var(--a2)); border-color:transparent}
+  .dstats{display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:10px; margin:14px 0 4px}
+  .dstat{background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:9px 12px}
+  .dstat span{display:block; font-size:10.5px; letter-spacing:.8px; color:var(--mut); text-transform:uppercase}
+  .dstat b{font-size:15.5px; font-weight:700}
+  .dgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px}
+  @media (max-width:760px){ .dgrid{grid-template-columns:1fr} }
+  .dchart{background:var(--card2); border:1px solid var(--line); border-radius:16px; padding:12px 14px 8px}
+  .dchart .ct{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap}
+  .dchart .ct b{font-size:13.5px}
+  .dchart .cs{font-size:11.5px; color:var(--mut)}
+  .dchart canvas{width:100%; height:104px; display:block; margin-top:6px}
+  .dchart .cf{font-size:11px; color:var(--mut); display:flex; justify-content:space-between; margin-top:2px}
+  .dempty{color:var(--mut); font-size:13px; padding:18px 4px}
+
+  @media (max-width:760px){
+    .doverlay{padding:0}
+    .dsheet{border-radius:0; border-left:0; border-right:0; min-height:100%; padding:16px 14px 26px}
+    .dhead{gap:10px}
+    .dhead .flag .flagfi{width:44px; height:33px}
+    .dtitle .nname{font-size:19px; line-height:1.25}
+    .dtitle .nos{font-size:12px; line-height:1.35}
+    .dhead .pill{font-size:10.5px; padding:4px 9px}
+    .dclose{width:40px; height:40px}
+    .dchips, #dChips{gap:6px}
+    .dranges{gap:6px}
+    .dranges button{flex:1; min-height:38px; font-size:13px}
+    .dstats{grid-template-columns:1fr 1fr; gap:8px}
+    .dstat{padding:8px 11px}
+    .dstat b{font-size:15px}
+    .dgrid{gap:10px; margin-top:10px}
+    .dchart{padding:10px 12px 6px}
+    .dchart canvas{height:92px}
+    .dchart .cs{font-size:11px}
+  }
+  .flagfi{display:inline-block; width:42px; height:31px; border-radius:8px; font-size:0; line-height:1;
+    background-size:cover; box-shadow:inset 0 0 0 1px var(--line), 0 3px 10px rgba(0,0,0,.3); vertical-align:middle}
+  .flagfi.sm{width:25px; height:18px; border-radius:5px; vertical-align:-4px; margin-right:7px}
+  body.noflags .flagfi{font-size:11px; width:auto; height:auto; padding:2.5px 6px; background-image:none !important;
+    color:var(--a1); border:1px solid color-mix(in srgb, var(--a1) 35%, transparent); font-family:"JetBrains Mono",monospace; font-weight:700}
+  .flagchip{display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:30px; padding:0 8px;
+    border-radius:9px; font:700 13px "JetBrains Mono",monospace; letter-spacing:.08em; color:var(--a1);
+    background:color-mix(in srgb, var(--a1) 12%, transparent); border:1px solid color-mix(in srgb, var(--a1) 35%, transparent)}
+  .flagchip.sm{min-width:26px; height:18px; padding:0 5px; border-radius:6px; font-size:10px; vertical-align:-3px; margin-right:6px}
+  .nname{font-size:17.5px; font-weight:700}
+  .nos{color:var(--mut); font-size:12px; margin-top:1px}
+  .pill{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700;
+    padding:5px 11px; border-radius:999px; letter-spacing:.04em; white-space:nowrap}
+  .pill .dot{width:7px; height:7px; border-radius:50%}
+  .pill.on{color:#6ee7b7; background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.35)}
+  [data-appearance="light"] .pill.on{color:#047857}
+  .pill.on .dot{background:var(--ok); box-shadow:0 0 9px var(--ok); animation:pulse 2s infinite}
+  .pill.off{color:#fca5a5; background:rgba(248,113,113,.10); border:1px solid rgba(248,113,113,.35)}
+  .pill.off .dot{background:var(--bad)}
+  .pill.alert{color:#fca5a5; background:rgba(248,113,113,.13); border:1px solid rgba(248,113,113,.45)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:11px}
+  .chip{font-size:11px; font-weight:600; color:var(--mut); background:color-mix(in srgb, var(--a1) 7%, transparent);
+    border:1px solid var(--line); padding:3.5px 9px; border-radius:999px; font-variant-numeric:tabular-nums}
+  .chip b{color:var(--txt); font-weight:600}
+  .rings{display:flex; gap:8px; justify-content:space-between; margin:15px 2px 4px}
+  .ring{text-align:center; width:31%}
+  .ring svg{width:86px; height:86px; transform:rotate(-90deg)}
+  .ring .track{stroke:color-mix(in srgb, var(--a1) 14%, transparent)}
+  .ring .val{fill:none; stroke-linecap:round; transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
+  .ring .pct{font:700 16.5px "Be Vietnam Pro"; fill:var(--txt)}
+  .ring .lab{font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; margin-top:2px; font-weight:600}
+  .ring .det{font-size:11.5px; color:var(--mut); margin-top:2px; font-variant-numeric:tabular-nums}
+  .mbars{margin-top:15px; display:grid; gap:11px}
+  .mbar .bar-lab{display:flex; justify-content:space-between; font-size:12.5px; color:var(--mut); margin-bottom:5px}
+  .mbar .bar-lab b{color:var(--txt); font-variant-numeric:tabular-nums}
+  .mbar .bar-lab b small{color:var(--mut); font-weight:500}
+  .bar{height:8px; border-radius:99px; background:color-mix(in srgb, var(--a1) 13%, transparent); overflow:hidden}
+  .bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--a1),var(--a2)); transition:width .8s cubic-bezier(.22,1,.36,1)}
+  .bar i.hot{background:linear-gradient(90deg,#f87171,#fb923c)}
+  .sparkbox{margin-top:12px; background:var(--sparkbg); border:1px solid var(--line); border-radius:14px; padding:10px 12px 6px}
+  .spark-lab{display:flex; justify-content:space-between; font-size:11px; color:var(--dim); font-weight:600; letter-spacing:.06em; text-transform:uppercase}
+  .spark-lab .lg{display:flex; gap:12px; text-transform:none; letter-spacing:0; font-weight:500}
+  .spark-lab .lg i{display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px}
+  canvas.spark{width:100%; height:52px; display:block; margin-top:4px}
+  .bar-row{margin-top:11px}
+  .bar-lab{display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin-bottom:5px}
+  .bar-lab b{color:var(--txt); font-variant-numeric:tabular-nums}
+  .kv{display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; margin-top:13px; font-size:12.5px}
+  .kv div{display:flex; justify-content:space-between; gap:8px; border-top:1px dashed var(--line); padding-top:7px}
+  .kv span{color:var(--dim)} .kv b{font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .nfoot{margin-top:13px; padding-top:10px; border-top:1px solid var(--line); color:var(--dim); font-size:11.5px; line-height:1.55}
+  footer{margin-top:26px; text-align:center; color:var(--dim); font-size:12px}
+  footer .heart{color:var(--gold)}
+  .err{display:none; margin:0 0 14px; padding:10px 14px; border-radius:12px; font-size:13px;
+    background:rgba(251,191,36,.10); border:1px solid rgba(251,191,36,.35); color:#b45309}
+  @media (max-width:520px){ .rings svg{width:72px;height:72px} .kv{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap" id="wrap">
+  <header>
+    <img class="logo" src="logo.svg" alt="Komari Monitor">
+    <div>
+      <h1 id="siteName">Komari <span class="accent">Monitor</span></h1>
+      <div class="sub" id="siteDesc">Hệ thống giám sát máy chủ</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="clock"><b id="clockTime">--:--:--</b><span id="clockDate"></span></div>
+    <button class="langbtn" id="langBtn">EN</button>
+  </header>
+
+  <div class="announce" id="announce"></div>
+  <div class="err" id="errBox"></div>
+
+  <section class="hero">
+    <div class="hero-in">
+      <div>
+        <div class="kick" data-i="kick">Trạm quan trắc node</div>
+        <h2>Server <span class="accent">Observatory</span></h2>
+        <p class="htext" id="heroText"></p>
+        <div class="hchips">
+          <span class="hchip" id="heroOnline">–</span>
+          <span class="hchip" id="heroSignalChip">–</span>
+          <span class="hchip" id="heroSync">–</span>
+        </div>
+      </div>
+      <div class="hero-chart">
+        <div class="spark-lab"><span id="heroChartLab">–</span>
+          <span class="lg"><span><i style="background:var(--a1)"></i><span id="heroMetricName">CPU</span></span></span></div>
+        <canvas class="heroSpark" id="heroSpark"></canvas>
+      </div>
+    </div>
+    <div class="hero-band">
+      <div class="hb"><div class="v" id="hbNodes">–</div><div class="k" data-i="hbNodes">Node trong hệ thống</div></div>
+      <div class="hb"><div class="v" id="hbRegions">–</div><div class="k" data-i="hbRegions">Khu vực</div></div>
+      <div class="hb"><div class="v" id="hbTraffic">–</div><div class="k" data-i="hbTraffic">Tổng truyền tải</div></div>
+      <div class="hb"><div class="v" id="hbUptime">–</div><div class="k" data-i="hbUptime">Uptime dài nhất</div></div>
+    </div>
+  </section>
+
+  <section class="strip">
+    <div class="stat"><div class="k" data-i="online">Đang trực tuyến</div><div class="v" id="stOnline">–</div><div class="d" id="stOnlineD"></div></div>
+    <div class="stat"><div class="k" data-i="avgcpu">CPU trung bình</div><div class="v" id="stCpu">–</div><div class="bar"><i id="stCpuBar" style="width:0%"></i></div></div>
+    <div class="stat"><div class="k" data-i="avgram">RAM toàn hệ thống</div><div class="v" id="stRam">–</div><div class="d" id="stRamD"></div><div class="bar"><i id="stRamBar" style="width:0%"></i></div></div>
+    <div class="stat"><div class="k" data-i="traffic">Tổng lưu lượng</div><div class="v" id="stTrafficUp">–</div><div class="d" id="stTrafficDown"></div></div>
+    <div class="stat"><div class="k" data-i="speed">Tốc độ mạng</div><div class="v" id="stSpeedUp">–</div><div class="d" id="stSpeedDown"></div></div>
+    <div class="stat"><div class="k" data-i="uptime">Uptime cao nhất</div><div class="v" id="stUptime">–</div><div class="d"></div></div>
+  </section>
+
+  <section class="board" id="board" style="display:none">
+    <h4 data-i="board">Bảng xếp hạng trực tiếp</h4>
+    <div id="boardRows"></div>
+  </section>
+
+  <div class="sect">
+    <h3 data-i="nodesTitle">Danh sách node</h3>
+    <span class="cnt" id="nodeCnt"></span>
+    <div class="tools">
+      <div class="seg" id="densitySeg">
+        <button data-cols="">▦ <span data-i="dAuto">Tự động</span></button>
+        <button data-cols="cols2">2</button>
+        <button data-cols="cols4">4</button>
+      </div>
+      <input class="search" id="searchBox" type="search">
+    </div>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+
+<div id="detailOverlay" class="doverlay" hidden>
+  <div class="dsheet" role="dialog" aria-modal="true">
+    <div class="dhead">
+      <div class="flag" id="dFlag"></div>
+      <div class="dtitle"><div class="nname" id="dName"></div><div class="nos" id="dSub"></div></div>
+      <span class="pill" id="dPill"></span>
+      <button class="dclose" id="dClose" aria-label="Close">✕</button>
+    </div>
+    <div class="chips" id="dChips" style="margin-top:12px"></div>
+    <div class="dranges" id="dRanges">
+      <button data-h="1">1h</button><button data-h="4" class="on">4h</button><button data-h="24">24h</button><button data-h="168">7d</button>
+    </div>
+    <div class="dstats" id="dStats"></div>
+    <div class="dgrid" id="dCharts"></div>
+    <div id="dPing"></div>
+  </div>
+</div>
+  <footer>
+    <span data-i="madeby">Midnight Observatory — a glass observatory theme for Komari</span> <span class="heart">✦</span> Komari <span id="ver"></span>
+  </footer>
+</div>
+
+<script>
+const DEFAULTS = { colorTheme:"midnight", appearance:"dark", metricsStyle:"rings", cardLayout:"classic",
+                   showHistory:true, historyHours:"4", language:"vi", refreshRate:"3",
+                   announcement:"", heroTextVi:"", heroTextEn:"", backgroundMode:"starfield",
+                   heroSignalMetric:"cpu", heroSignalHours:"24",
+                   telemetryEnabled:true, telemetryMetric:"cpu", telemetryLimit:"5", spotlightEffect:true,
+                   nodeSortMode:"backend", cpuAlert:"90", memoryAlert:"90", diskAlert:"90" };
+const PALETTES = {
+  midnight: ["#38bdf8", "#2dd4bf"], ocean: ["#60a5fa", "#38bdf8"], sunset: ["#fb923c", "#f472b6"],
+  forest: ["#4ade80", "#a3e635"], violet: ["#a78bfa", "#818cf8"], rose: ["#fb7185", "#e879f9"]
+};
+const I = {
+  vi: { online:"Đang trực tuyến", traffic:"Tổng lưu lượng", speed:"Tốc độ mạng", uptime:"Uptime cao nhất",
+        avgcpu:"CPU trung bình", avgram:"RAM toàn hệ thống", nodes:"node đang chạy",
+        on:"TRỰC TUYẾN", off:"NGOẠI TUYẾN", alert:"VƯỢT NGƯỠNG", detail:"Chi tiết", avg:"TB", peak:"Đỉnh", now:"Hiện tại", ping:"Độ trễ ping", nodata:"Chưa có dữ liệu", connT:"Kết nối", swap:"Swap", temp:"Nhiệt độ", cpu:"CPU", ram:"RAM", disk:"Ổ đĩa", load:"Tải hệ thống",
+        net:"Mạng", total:"Tổng", conn:"Kết nối", proc:"Tiến trình", up:"Uptime",
+        hist:"Lịch sử", hours:"giờ", madeby:"Midnight Observatory — a glass observatory theme for Komari",
+        reconnect:"Mất kết nối tới Komari — đang thử lại…", desc:"Hệ thống giám sát máy chủ",
+        kick:"Trạm quan trắc node", hbNodes:"Node trong hệ thống", hbRegions:"Khu vực",
+        hbTraffic:"Tổng truyền tải", hbUptime:"Uptime dài nhất",
+        heroDefault:"Mọi máy chủ trong một màn hình — trạng thái, tải và lưu lượng theo thời gian thực.",
+        signal:"Tín hiệu toàn hệ thống", lastSync:"Đồng bộ", board:"Bảng xếp hạng trực tiếp",
+        nodesTitle:"Danh sách node", dAuto:"Tự động", searchPh:"Tìm node theo tên, khu vực, hệ điều hành…",
+        visible:"hiển thị", regions:"khu vực" },
+  en: { online:"Online now", traffic:"Total traffic", speed:"Network speed", uptime:"Longest uptime",
+        avgcpu:"Average CPU", avgram:"Fleet RAM", nodes:"nodes running",
+        on:"ONLINE", off:"OFFLINE", alert:"OVER LIMIT", detail:"Details", avg:"Avg", peak:"Peak", now:"Now", ping:"Ping latency", nodata:"No data", connT:"Connections", swap:"Swap", temp:"Temp", cpu:"CPU", ram:"RAM", disk:"Disk", load:"Load",
+        net:"Network", total:"Total", conn:"Connections", proc:"Processes", up:"Uptime",
+        hist:"History", hours:"h", madeby:"Midnight Observatory — a glass observatory theme for Komari",
+        reconnect:"Lost connection to Komari — retrying…", desc:"Server monitoring system",
+        kick:"Node observatory", hbNodes:"Nodes in the fleet", hbRegions:"Regions",
+        hbTraffic:"Total transferred", hbUptime:"Longest uptime",
+        heroDefault:"Every server in one view — live status, load and traffic in real time.",
+        signal:"Fleet signal", lastSync:"Synced", board:"Live leaderboard",
+        nodesTitle:"Nodes", dAuto:"Auto", searchPh:"Search nodes by name, region, OS…",
+        visible:"visible", regions:"regions" }
+};
+let S = { ...DEFAULTS };
+let lang = localStorage.getItem("dtm-lang") || null;
+const effLang = () => lang || S.language || "vi";
+const t = k => I[effLang()][k];
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let query = "", density = localStorage.getItem("dtm-density") || "";
+
+function applyLang(){
+  document.querySelectorAll("[data-i]").forEach(el => el.textContent = t(el.dataset.i));
+  $("langBtn").textContent = effLang() === "vi" ? "EN" : "VI";
+  document.documentElement.lang = effLang();
+  $("searchBox").placeholder = t("searchPh");
+  $("heroText").textContent = (effLang() === "vi" ? S.heroTextVi : S.heroTextEn) || t("heroDefault");
+  structureKey = ""; // force rebuild so card labels switch language
+}
+$("langBtn").onclick = () => { lang = effLang() === "vi" ? "en" : "vi"; localStorage.setItem("dtm-lang", lang); applyLang(); render(); };
+$("searchBox").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(); });
+$("densitySeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  density = b.dataset.cols; localStorage.setItem("dtm-density", density); render();
+});
+
+function applySettings(){
+  const [a1, a2] = PALETTES[S.colorTheme] || PALETTES.midnight;
+  document.documentElement.style.setProperty("--a1", a1);
+  document.documentElement.style.setProperty("--a2", a2);
+  document.documentElement.dataset.appearance = S.appearance === "light" ? "light" : "dark";
+  document.body.dataset.bg = S.backgroundMode || "starfield";
+  $("wrap").classList.toggle("compact", S.cardLayout === "compact");
+  document.body.classList.toggle("nospot", S.spotlightEffect === false);
+  const ann = (S.announcement || "").trim();
+  $("announce").style.display = ann ? "block" : "none";
+  $("announce").textContent = ann;
+  initStars();
+  applyLang();
+}
+
+/* ---- starfield background: throttled to ~30fps, cheap rects, pauses when hidden ---- */
+let stars = [], meteors = [], starRAF = null, starFrame = 0;
+function initStars(){
+  const cv = $("stars");
+  if (document.body.dataset.bg !== "starfield" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    cv.style.display = "none"; if (starRAF) cancelAnimationFrame(starRAF); starRAF = null; return;
+  }
+  cv.style.display = "block";
+  const ctx = cv.getContext("2d");
+  const resize = () => { cv.width = innerWidth; cv.height = innerHeight;
+    const n = Math.min(innerWidth < 640 ? 55 : 105, Math.floor(innerWidth / 13));
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * cv.width, y: Math.random() * cv.height,
+      r: Math.random() * 1.4 + .6, p: Math.random() * Math.PI * 2, s: .01 + Math.random() * .025 })); };
+  resize(); addEventListener("resize", resize);
+  let nextMeteor = performance.now() + 4000 + Math.random() * 7000;
+  const frame = now => {
+    starRAF = requestAnimationFrame(frame);
+    if (document.hidden) return;
+    if ((starFrame++ & 1) === 1) return; // ~30fps
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#cfe6ff";
+    for (const st of stars) { st.p += st.s * 2; ctx.globalAlpha = .22 + Math.abs(Math.sin(st.p)) * .6;
+      ctx.fillRect(st.x, st.y, st.r, st.r); }
+    ctx.globalAlpha = 1;
+    if (now > nextMeteor) { meteors.push({ x: Math.random() * cv.width * .7 + cv.width * .2, y: Math.random() * cv.height * .25, vx: -7 - Math.random() * 4, vy: 4 + Math.random() * 2, life: 1 });
+      nextMeteor = now + 6000 + Math.random() * 9000; }
+    meteors = meteors.filter(m => m.life > 0);
+    for (const m of meteors) { m.x += m.vx * 2; m.y += m.vy * 2; m.life -= .032;
+      const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 9, m.y - m.vy * 9);
+      grad.addColorStop(0, "rgba(190,230,255," + (.85 * Math.max(0, m.life)) + ")"); grad.addColorStop(1, "rgba(190,230,255,0)");
+      ctx.strokeStyle = grad; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 9, m.y - m.vy * 9); ctx.stroke(); }
+  };
+  if (!starRAF) starRAF = requestAnimationFrame(frame);
+}
+
+const fmtB = (n, unit) => {
+  if (n == null || isNaN(n)) return "–";
+  const us = ["B","KB","MB","GB","TB","PB"]; let i = 0, v = n;
+  while (v >= 1024 && i < us.length - 1) { v /= 1024; i++; }
+  return v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2) + " " + us[i] + (unit || "");
+};
+const fmtUp = s => {
+  s = Math.max(0, Math.floor(s || 0));
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  if (d) return d + "d " + h + "h " + m + "m";
+  if (h) return h + "h " + m + "m";
+  return m + "m " + (s % 60) + "s";
+};
+const pct = (a, b) => b > 0 ? Math.min(100, a / b * 100) : 0;
+const regionCode = r => { if (!r) return null;
+  const cps = [...r].map(c => c.codePointAt(0));
+  if (cps.length === 2 && cps.every(cp => cp >= 0x1F1E6 && cp <= 0x1F1FF))
+    return cps.map(cp => String.fromCodePoint(cp - 0x1F1E6 + 65)).join("");
+  if (/^[A-Za-z]{2}$/.test(r.trim())) return r.trim().toUpperCase();
+  return null; };
+const flagHTML = (r, sm) => { const code = regionCode(r);
+  return code ? `<span class="fi fi-${code.toLowerCase()} flagfi${sm ? " sm" : ""}" title="${code}">${code}</span>` : esc(r || "🖥️"); };
+const hexA = (hex, alpha) => { const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`; };
+
+async function rpc(method, params){
+  const r = await fetch("/api/rpc2", { method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ jsonrpc:"2.0", id: Date.now(), method, params: params || {} }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || method);
+  return j.result;
+}
+
+let infos = {}, statuses = {}, records = {}, heroRecords = {}, version = "", lastSync = null;
+let cardEls = {}, structureKey = "";
+
+function sortedUuids(){
+  const ids = Object.keys(infos);
+  if (S.nodeSortMode === "name") ids.sort((a, b) => (infos[a].name || "").localeCompare(infos[b].name || ""));
+  else if (S.nodeSortMode === "weight_desc") ids.sort((a, b) => (infos[b].weight || 0) - (infos[a].weight || 0));
+  else if (S.nodeSortMode === "weight_asc") ids.sort((a, b) => (infos[a].weight || 0) - (infos[b].weight || 0));
+  return ids;
+}
+function visibleUuids(){
+  return sortedUuids().filter(uuid => {
+    const info = infos[uuid];
+    return !query || ((info.name || "") + " " + (info.region || "") + " " + (info.os || "")).toLowerCase().includes(query);
+  });
+}
+function metricOf(uuid, metric){
+  const info = infos[uuid], st = statuses[uuid] || {};
+  switch (metric) {
+    case "ram": { const p = pct(st.ram || 0, st.ram_total || info.mem_total || 1); return [p, p.toFixed(1) + "%"]; }
+    case "disk": { const p = pct(st.disk || 0, st.disk_total || info.disk_total || 1); return [p, p.toFixed(1) + "%"]; }
+    case "speed": { const v = (st.net_in || 0) + (st.net_out || 0); return [v, fmtB(v, "/s")]; }
+    case "traffic": { const v = (st.net_total_up || 0) + (st.net_total_down || 0); return [v, fmtB(v)]; }
+    case "connections": { const v = (st.connections || 0) + (st.connections_udp || 0); return [v, String(v)]; }
+    case "process": return [st.process || 0, String(st.process || 0)];
+    case "load": return [st.load || 0, (st.load || 0).toFixed(2)];
+    case "uptime": return [st.uptime || 0, fmtUp(st.uptime)];
+    default: return [st.cpu || 0, (st.cpu || 0).toFixed(1) + "%"];
+  }
+}
+function drawLine(cv, arr, color, fillAlpha){
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !arr || arr.length < 2) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = w * dpr; cv.height = h * dpr; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const max = Math.max(...arr, 1) * 1.15;
+  ctx.beginPath();
+  arr.forEach((v, i) => { const x = i / (arr.length - 1) * (w - 4) + 2, y = h - 5 - (v / max) * (h - 12); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = color; ctx.lineWidth = 1.7; ctx.stroke();
+  if (fillAlpha) { ctx.lineTo(w - 2, h - 2); ctx.lineTo(2, h - 2); ctx.closePath();
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, hexA(color, fillAlpha)); g.addColorStop(1, hexA(color, 0));
+    ctx.fillStyle = g; ctx.fill(); }
+}
+const CIRC = 2 * Math.PI * 34;
+function buildCard(uuid){
+  const info = infos[uuid];
+  const el = document.createElement("article"); el.className = "node"; el.dataset.uuid = uuid;
+  const ring = key => S.metricsStyle === "rings" ? `
+    <div class="ring"><svg viewBox="0 0 84 84">
+      <circle class="track" cx="42" cy="42" r="34" fill="none" stroke-width="7"/>
+      <circle class="val" data-ring="${key}" cx="42" cy="42" r="34" fill="none" stroke-width="7"
+        stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
+      <text class="pct" data-pct="${key}" x="42" y="48" text-anchor="middle" transform="rotate(90 42 42)">–</text>
+    </svg><div class="lab">${{cpu:t("cpu"), ram:t("ram"), disk:t("disk")}[key]}</div><div class="det" data-det="${key}"></div></div>` : "";
+  const mbar = key => S.metricsStyle === "bars" ? `
+    <div class="mbar"><div class="bar-lab"><span>${{cpu:t("cpu"), ram:t("ram"), disk:t("disk")}[key]}</span><b data-mbarlab="${key}"></b></div>
+    <div class="bar"><i data-mbar="${key}" style="width:0%"></i></div></div>` : "";
+  el.innerHTML = `
+    <div class="nhead">
+      <div class="flag">${flagHTML(info.region)}</div>
+      <div><div class="nname">${esc(info.name)}</div><div class="nos">${esc(info.os || "")} · ${esc(info.arch || "")}</div></div>
+      <div class="pill off" data-pill></div>
+    </div>
+    <div class="chips">
+      <span class="chip">${esc(info.virtualization || "—")}</span>
+      <span class="chip"><b>${info.cpu_cores || "?"}</b>&nbsp;vCPU</span>
+      <span class="chip">RAM&nbsp;<b>${fmtB(info.mem_total || 0)}</b></span>
+      <span class="chip">${t("up")}&nbsp;<b data-uptime></b></span>
+    </div>
+    ${S.metricsStyle === "rings"
+      ? `<div class="rings">${ring("cpu")}${ring("ram")}${ring("disk")}</div>`
+      : `<div class="mbars">${mbar("cpu")}${mbar("ram")}${mbar("disk")}</div>`}
+    ${S.showHistory ? `<div class="sparkbox">
+      <div class="spark-lab"><span>${t("hist")} ${S.historyHours} ${t("hours")}</span>
+        <span class="lg"><span><i style="background:var(--a1)"></i>CPU</span><span><i style="background:var(--a2)"></i>↓ ${t("net")}</span></span></div>
+      <canvas class="spark"></canvas>
+    </div>` : ""}
+    <div class="bar-row"><div class="bar-lab"><span>${t("load")}</span><b data-loadlab></b></div>
+      <div class="bar"><i data-loadbar style="width:0%"></i></div></div>
+    <div class="kv">
+      <div><span>↑ ${t("net")}</span><b data-kv="netout"></b></div>
+      <div><span>↓ ${t("net")}</span><b data-kv="netin"></b></div>
+      <div><span>↑ ${t("total")}</span><b data-kv="totup"></b></div>
+      <div><span>↓ ${t("total")}</span><b data-kv="totdown"></b></div>
+      <div><span>${t("conn")}</span><b data-kv="conn"></b></div>
+      <div><span>${t("proc")}</span><b data-kv="proc"></b></div>
+    </div>
+    <div class="nfoot"><span>${esc(info.cpu_name || "")} · kernel ${esc(info.kernel_version || "—")}</span><span class="dhint">${t("detail")} ›</span></div>`;
+  const refs = { el,
+    pill: el.querySelector("[data-pill]"), uptime: el.querySelector("[data-uptime]"),
+    loadlab: el.querySelector("[data-loadlab]"), loadbar: el.querySelector("[data-loadbar]"),
+    spark: el.querySelector("canvas.spark"),
+    rings: {}, pcts: {}, dets: {}, mbars: {}, mbarlabs: {}, kv: {} };
+  el.querySelectorAll("[data-ring]").forEach(c => refs.rings[c.dataset.ring] = c);
+  el.querySelectorAll("[data-pct]").forEach(c => refs.pcts[c.dataset.pct] = c);
+  el.querySelectorAll("[data-det]").forEach(c => refs.dets[c.dataset.det] = c);
+  el.querySelectorAll("[data-mbar]").forEach(c => refs.mbars[c.dataset.mbar] = c);
+  el.querySelectorAll("[data-mbarlab]").forEach(c => refs.mbarlabs[c.dataset.mbarlab] = c);
+  el.querySelectorAll("[data-kv]").forEach(c => refs.kv[c.dataset.kv] = c);
+  cardEls[uuid] = refs;
+  return refs;
+}
+function updateCard(uuid){
+  const refs = cardEls[uuid]; if (!refs) return;
+  const info = infos[uuid], st = statuses[uuid] || {};
+  const cpuP = st.cpu || 0, ramP = pct(st.ram || 0, st.ram_total || info.mem_total || 1),
+        diskP = pct(st.disk || 0, st.disk_total || info.disk_total || 1);
+  const aCpu = parseFloat(S.cpuAlert) || 101, aRam = parseFloat(S.memoryAlert) || 101, aDisk = parseFloat(S.diskAlert) || 101;
+  const hot = { cpu: cpuP >= aCpu, ram: ramP >= aRam, disk: diskP >= aDisk };
+  const anyHot = hot.cpu || hot.ram || hot.disk;
+  if (anyHot) { refs.pill.className = "pill alert"; refs.pill.textContent = "⚠ " + t("alert"); }
+  else { refs.pill.className = "pill " + (st.online ? "on" : "off");
+    refs.pill.innerHTML = `<span class="dot"></span>${st.online ? t("on") : t("off")}`; }
+  refs.uptime.textContent = fmtUp(st.uptime);
+  const [a1] = PALETTES[S.colorTheme] || PALETTES.midnight;
+  const setMetric = (key, p, det) => {
+    if (refs.rings[key]) {
+      refs.rings[key].style.strokeDashoffset = CIRC * (1 - p / 100);
+      refs.rings[key].style.stroke = hot[key] ? "#f87171" : p >= 70 ? "#fbbf24" : a1;
+      refs.pcts[key].textContent = p.toFixed(p >= 10 ? 0 : 1) + "%";
+      refs.dets[key].textContent = det;
+    }
+    if (refs.mbars[key]) {
+      refs.mbars[key].style.width = p + "%";
+      refs.mbars[key].classList.toggle("hot", !!hot[key]);
+      refs.mbarlabs[key].innerHTML = `${p.toFixed(1)}% <small>${esc(det)}</small>`;
+    }
+  };
+  setMetric("cpu", cpuP, (info.cpu_cores || "") + " core");
+  setMetric("ram", ramP, fmtB(st.ram || 0) + " / " + fmtB(st.ram_total || info.mem_total || 0));
+  setMetric("disk", diskP, fmtB(st.disk || 0) + " / " + fmtB(st.disk_total || info.disk_total || 0));
+  refs.loadlab.textContent = `${(st.load||0).toFixed(2)} · ${(st.load5||0).toFixed(2)} · ${(st.load15||0).toFixed(2)}`;
+  refs.loadbar.style.width = Math.min(100, (st.load || 0) / (info.cpu_cores || 1) * 100) + "%";
+  refs.kv.netout.textContent = fmtB(st.net_out || 0, "/s");
+  refs.kv.netin.textContent = fmtB(st.net_in || 0, "/s");
+  refs.kv.totup.textContent = fmtB(st.net_total_up || 0);
+  refs.kv.totdown.textContent = fmtB(st.net_total_down || 0);
+  refs.kv.conn.textContent = (st.connections || 0) + (st.connections_udp || 0);
+  refs.kv.proc.textContent = st.process || 0;
+}
+function drawSparks(){
+  const [a1, a2] = PALETTES[S.colorTheme] || PALETTES.midnight;
+  for (const uuid of Object.keys(cardEls)) {
+    const cv = cardEls[uuid].spark; if (!cv) continue;
+    const recs = (records[uuid] || []).slice(-72);
+    drawLine(cv, recs.map(r => r.net_in || 0), a2, .25);
+    drawLine(cv, recs.map(r => r.cpu || 0), a1, 0);
+  }
+  drawHero();
+}
+function drawHero(){
+  const cv = $("heroSpark"); if (!cv) return;
+  const byTime = new Map();
+  for (const uuid of Object.keys(heroRecords)) {
+    for (const r of heroRecords[uuid]) {
+      const v = S.heroSignalMetric === "ram" ? pct(r.ram || 0, r.ram_total || infos[uuid]?.mem_total || 1)
+              : S.heroSignalMetric === "traffic" ? (r.net_in || 0) + (r.net_out || 0) : (r.cpu || 0);
+      if (!byTime.has(r.time)) byTime.set(r.time, []);
+      byTime.get(r.time).push(v);
+    }
+  }
+  const times = [...byTime.keys()].sort().slice(-90);
+  const arr = times.map(tm => { const vs = byTime.get(tm); return vs.reduce((a, b) => a + b, 0) / vs.length; });
+  $("heroChartLab").textContent = t("signal") + " · " + S.heroSignalHours + t("hours");
+  $("heroMetricName").textContent = ({cpu:"CPU", ram:"RAM", traffic:t("traffic")})[S.heroSignalMetric] || "CPU";
+  drawLine(cv, arr, (PALETTES[S.colorTheme] || PALETTES.midnight)[0], .22);
+}
+function render(){
+  const grid = $("grid");
+  grid.className = "grid" + (density ? " " + density : "");
+  document.querySelectorAll("#densitySeg button").forEach(b => b.classList.toggle("act", b.dataset.cols === density));
+  const vis = visibleUuids();
+  const key = JSON.stringify([vis, S.metricsStyle, S.showHistory, S.historyHours, S.cardLayout, effLang()]);
+  const rebuild = key !== structureKey;
+  if (rebuild) {
+    structureKey = key;
+    grid.innerHTML = ""; cardEls = {};
+    for (const uuid of vis) { const refs = buildCard(uuid); grid.appendChild(refs.el); }
+  }
+  for (const uuid of vis) updateCard(uuid);
+  /* aggregates */
+  let on = 0, tot = 0, tUp = 0, tDown = 0, sUp = 0, sDown = 0, maxUp = 0, cpuSum = 0, ramUsed = 0, ramTot = 0;
+  const regionSet = new Set();
+  for (const uuid of Object.keys(infos)) {
+    const info = infos[uuid], st = statuses[uuid] || {};
+    tot++; if (st.online) on++;
+    tUp += st.net_total_up || 0; tDown += st.net_total_down || 0;
+    sUp += st.net_out || 0; sDown += st.net_in || 0;
+    maxUp = Math.max(maxUp, st.uptime || 0);
+    cpuSum += st.cpu || 0; ramUsed += st.ram || 0; ramTot += st.ram_total || info.mem_total || 0;
+    if (info.region) regionSet.add(info.region);
+  }
+  /* leaderboard (small — rebuilt per tick is fine) */
+  const board = $("board");
+  if (S.telemetryEnabled && tot) {
+    board.style.display = "block";
+    const m = S.telemetryMetric || "cpu";
+    const rows = sortedUuids().map(u => [u, ...metricOf(u, m)]).sort((a, b) => b[1] - a[1]).slice(0, parseInt(S.telemetryLimit) || 5);
+    const isPct = ["cpu", "ram", "disk"].includes(m);
+    const max = Math.max(...rows.map(r => r[1]), 0);
+    $("boardRows").innerHTML = rows.map(([u, v, label], i) => `
+      <div class="brow" data-uuid="${u}"><span class="rk">${String(i + 1).padStart(2, "0")}</span>
+        <span class="nm">${flagHTML(infos[u].region, true)}${esc(infos[u].name)}</span><span class="vl">${esc(label)}</span>
+        <span class="bar"><i style="width:${isPct ? Math.min(100, Math.max(0, v)) : (max > 0 ? Math.max(1.5, v / max * 100) : 0)}%"></i></span></div>`).join("");
+    board.querySelector("h4").textContent = t("board") + " · " + ({cpu:"CPU", ram:"RAM", disk:t("disk"), speed:t("speed"), traffic:t("traffic"), connections:t("conn"), process:t("proc"), load:t("load"), uptime:"Uptime"})[m];
+  } else board.style.display = "none";
+  /* hero + strip numbers */
+  const avgCpu = tot ? cpuSum / tot : 0, ramP = pct(ramUsed, ramTot);
+  $("heroOnline").innerHTML = `<b>${on} / ${tot}</b>&nbsp;${t("online")}`;
+  $("heroSignalChip").innerHTML = `${t("signal")}: <b>${({cpu:"CPU", ram:"RAM", traffic:t("traffic")})[S.heroSignalMetric] || "CPU"}</b> · ${S.heroSignalHours}${t("hours")}`;
+  $("heroSync").textContent = lastSync ? t("lastSync") + " " + lastSync : "…";
+  $("hbNodes").textContent = tot;
+  $("hbRegions").textContent = regionSet.size;
+  $("hbTraffic").textContent = fmtB(tUp + tDown);
+  $("hbUptime").textContent = fmtUp(maxUp);
+  $("nodeCnt").textContent = vis.length + " / " + tot + " " + t("visible");
+  $("stOnline").textContent = on + " / " + tot;
+  $("stOnlineD").textContent = t("nodes");
+  $("stCpu").textContent = avgCpu.toFixed(1) + "%";
+  $("stCpuBar").style.width = avgCpu + "%";
+  $("stRam").textContent = ramP.toFixed(1) + "%";
+  $("stRamD").textContent = fmtB(ramUsed) + " / " + fmtB(ramTot);
+  $("stRamBar").style.width = ramP + "%";
+  $("stTrafficUp").textContent = "↑ " + fmtB(tUp);
+  $("stTrafficDown").textContent = "↓ " + fmtB(tDown) + " " + t("total").toLowerCase();
+  $("stSpeedUp").textContent = "↑ " + fmtB(sUp, "/s");
+  $("stSpeedDown").textContent = "↓ " + fmtB(sDown, "/s");
+  $("stUptime").textContent = fmtUp(maxUp);
+  if (version) $("ver").textContent = "v" + version;
+  if (rebuild) requestAnimationFrame(drawSparks);
+}
+
+let tickTimer = null;
+async function tick(){
+  try {
+    statuses = await rpc("common:getNodesLatestStatus");
+    lastSync = new Date().toLocaleTimeString("vi-VN", { hour12:false, timeZone:"Asia/Bangkok" });
+    $("errBox").style.display = "none";
+    render();
+  } catch(e) { $("errBox").textContent = t("reconnect"); $("errBox").style.display = "block"; }
+}
+async function loadInfo(){
+  try {
+    const arr = await rpc("public:getNodesInformation");
+    infos = {}; for (const n of arr) infos[n.uuid] = n;
+    const s = await rpc("public:getPublicSettings");
+    if (s && s.sitename) { document.title = s.sitename; const sn = $("siteName"); if (sn) sn.innerHTML = esc(s.sitename); }
+    if (s && s.description) $("siteDesc").textContent = s.description;
+    if (s && s.theme_settings) {
+      const merged = { ...DEFAULTS, ...s.theme_settings };
+      const changed = JSON.stringify(merged) !== JSON.stringify(S);
+      S = merged;
+      if (changed) { applySettings(); restartTick(); loadRecords(); }
+    }
+    if (!version) { const v = await rpc("common:getVersion"); version = v.version || ""; }
+    render();
+    if (!hashOpened) { hashOpened = true; const m = location.hash.match(/node-([0-9a-f-]{36})/); if (m && infos[m[1]]) openDetail(m[1]); }
+  } catch(e) { /* keep last data */ }
+}
+async function loadRecords(){
+  try {
+    const heroH = parseInt(S.heroSignalHours) || 24;
+    for (const uuid of Object.keys(infos)) {
+      const r = await rpc("common:getRecords", { uuid, hours: parseInt(S.historyHours) || 4 });
+      if (r && r.records && r.records[uuid]) records[uuid] = r.records[uuid];
+      if (heroH !== (parseInt(S.historyHours) || 4)) {
+        const rh = await rpc("common:getRecords", { uuid, hours: heroH });
+        if (rh && rh.records && rh.records[uuid]) heroRecords[uuid] = rh.records[uuid];
+      } else heroRecords[uuid] = records[uuid];
+    }
+    render(); drawSparks();
+  } catch(e) { /* charts are decorative */ }
+}
+function restartTick(){
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(tick, (parseInt(S.refreshRate) || 3) * 1000);
+}
+function clock(){
+  const now = new Date();
+  $("clockTime").textContent = now.toLocaleTimeString("vi-VN", { hour12:false, timeZone:"Asia/Bangkok" });
+  $("clockDate").textContent = now.toLocaleDateString(effLang() === "vi" ? "vi-VN" : "en-GB",
+    { weekday:"short", day:"2-digit", month:"2-digit", year:"numeric", timeZone:"Asia/Bangkok" });
+}
+window.addEventListener("load", () => setTimeout(() => {
+  const probe = document.createElement("span");
+  probe.className = "fi fi-sg"; probe.style.cssText = "position:absolute;visibility:hidden;width:20px;height:15px";
+  document.body.appendChild(probe);
+  const bg = getComputedStyle(probe).backgroundImage;
+  if (!bg || bg === "none") document.body.classList.add("noflags");
+  probe.remove();
+}, 600));
+if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  let spotEl = null, spotEvt = null, spotPending = false;
+  document.addEventListener("pointermove", e => {
+    const card = e.target.closest ? e.target.closest(".node, .stat, .hero") : null;
+    spotEl = card; spotEvt = e;
+    if (!spotPending) { spotPending = true; requestAnimationFrame(() => {
+      spotPending = false;
+      if (spotEl && spotEvt) { const r = spotEl.getBoundingClientRect();
+        spotEl.style.setProperty("--mx", (spotEvt.clientX - r.left) + "px");
+        spotEl.style.setProperty("--my", (spotEvt.clientY - r.top) + "px"); }
+    }); }
+  }, { passive: true });
+}
+
+/* ---------- per-node detail view ---------- */
+let detailUuid = null, detailHours = 4, detailRecs = [], detailStatTimer = null, detailRecTimer = null, hashOpened = false;
+function drawMulti(cv, series, fixedMax){
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !series.length || series[0].arr.length < 2) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = w * dpr; cv.height = h * dpr; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  let max = fixedMax || 0;
+  if (!fixedMax) { for (const s of series) max = Math.max(max, ...s.arr); max = Math.max(max, 1) * 1.15; }
+  for (const s of series) {
+    ctx.beginPath();
+    s.arr.forEach((v, i) => { const x = i / (s.arr.length - 1) * (w - 4) + 2, y = h - 5 - (Math.min(v, max) / max) * (h - 12); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.7; ctx.stroke();
+    if (s.fill) { ctx.lineTo(w - 2, h - 2); ctx.lineTo(2, h - 2); ctx.closePath();
+      const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, hexA(s.color, s.fill)); g.addColorStop(1, hexA(s.color, 0));
+      ctx.fillStyle = g; ctx.fill(); }
+  }
+}
+function fmtTime(iso, long){
+  const d = new Date(iso); if (isNaN(d)) return "";
+  const p = { hour12: false, timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" };
+  if (long || detailHours > 24) { p.day = "2-digit"; p.month = "2-digit"; }
+  return d.toLocaleString("vi-VN", p);
+}
+function chartCard(title, series, fmt, fixedMax){
+  const all = series.flatMap(x => x.arr);
+  const cur = all.length ? series[0].arr[series[0].arr.length - 1] : 0;
+  const avg = all.length ? series[0].arr.reduce((a, b) => a + b, 0) / series[0].arr.length : 0;
+  const peak = all.length ? Math.max(...series[0].arr) : 0;
+  const t0 = detailRecs.length ? fmtTime(detailRecs[0].time) : "", t1 = detailRecs.length ? fmtTime(detailRecs[detailRecs.length - 1].time) : "";
+  return { html: `<div class="dchart"><div class="ct"><b>${esc(title)}</b>
+    <span class="cs">${t("now")} <b>${esc(fmt(cur))}</b> · ${t("avg")} ${esc(fmt(avg))} · ${t("peak")} ${esc(fmt(peak))}</span></div>
+    <canvas></canvas><div class="cf"><span>${t0}</span><span>${t1}</span></div></div>`, series, fixedMax };
+}
+function drawDetail(){
+  const box = $("dCharts"); const info = infos[detailUuid] || {};
+  if (!detailRecs.length) { box.innerHTML = `<div class="dempty">${t("nodata")}</div>`; return; }
+  const [a1, a2] = PALETTES[S.colorTheme] || PALETTES.midnight;
+  const pctFmt = v => v.toFixed(1) + "%";
+  const cards = [
+    chartCard("CPU", [{ arr: detailRecs.map(r => r.cpu || 0), color: a1, fill: .18 }], pctFmt, 100),
+    chartCard("RAM", [{ arr: detailRecs.map(r => pct(r.ram || 0, r.ram_total || info.mem_total || 1)), color: a2, fill: .18 }], pctFmt, 100),
+    chartCard(t("disk"), [{ arr: detailRecs.map(r => pct(r.disk || 0, r.disk_total || info.disk_total || 1)), color: "#fbbf24", fill: .15 }], pctFmt, 100),
+    chartCard(t("net"), [{ arr: detailRecs.map(r => r.net_out || 0), color: a1, fill: .12 }, { arr: detailRecs.map(r => r.net_in || 0), color: a2, fill: 0 }], v => fmtB(v, "/s")),
+    chartCard(t("load"), [{ arr: detailRecs.map(r => r.load || 0), color: "#f472b6", fill: .12 }], v => v.toFixed(2)),
+    chartCard(t("connT"), [{ arr: detailRecs.map(r => (r.connections || 0) + (r.connections_udp || 0)), color: "#a78bfa", fill: .12 }], v => String(Math.round(v))),
+    chartCard(t("proc"), [{ arr: detailRecs.map(r => r.process || 0), color: "#34d399", fill: .12 }], v => String(Math.round(v))),
+  ];
+  if (detailRecs.some(r => (r.swap || 0) > 0))
+    cards.push(chartCard(t("swap"), [{ arr: detailRecs.map(r => r.swap || 0), color: "#fbbf24", fill: .12 }], v => fmtB(v)));
+  if (detailRecs.some(r => (r.temp || 0) > 0))
+    cards.push(chartCard(t("temp"), [{ arr: detailRecs.map(r => r.temp || 0), color: "#f87171", fill: .12 }], v => v.toFixed(0) + "°C"));
+  box.innerHTML = cards.map(c => c.html).join("");
+  const cvs = box.querySelectorAll("canvas");
+  cards.forEach((c, i) => drawMulti(cvs[i], c.series, c.fixedMax));
+}
+function updateDetailStats(){
+  if (!detailUuid) return;
+  const info = infos[detailUuid] || {}, st = statuses[detailUuid] || {};
+  $("dPill").className = "pill " + (st.online ? "on" : "off");
+  $("dPill").innerHTML = `<span class="dot"></span>${st.online ? t("on") : t("off")}`;
+  const cells = [
+    ["CPU", (st.cpu || 0).toFixed(1) + "%"],
+    ["RAM", pct(st.ram || 0, st.ram_total || info.mem_total || 1).toFixed(1) + "%"],
+    [t("disk"), pct(st.disk || 0, st.disk_total || info.disk_total || 1).toFixed(1) + "%"],
+    [t("load"), (st.load || 0).toFixed(2)],
+    [t("up"), fmtUp(st.uptime)],
+    ["↑ " + t("net"), fmtB(st.net_out || 0, "/s")],
+    ["↓ " + t("net"), fmtB(st.net_in || 0, "/s")],
+    ["↑ " + t("total"), fmtB(st.net_total_up || 0)],
+    ["↓ " + t("total"), fmtB(st.net_total_down || 0)],
+    [t("connT"), String((st.connections || 0) + (st.connections_udp || 0))],
+    [t("proc"), String(st.process || 0)],
+  ];
+  $("dStats").innerHTML = cells.map(([k, v]) => `<div class="dstat"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+}
+async function loadDetailRecords(){
+  if (!detailUuid) return;
+  try {
+    const r = await rpc("common:getRecords", { uuid: detailUuid, hours: detailHours });
+    detailRecs = (r && r.records && r.records[detailUuid]) || [];
+  } catch(e) { detailRecs = []; }
+  drawDetail();
+  try {
+    const pr = await rpc("public:getPingRecords", { uuid: detailUuid, hours: detailHours });
+    const recs = (pr && pr.records) || [];
+    const wrap = $("dPing");
+    if (!recs.length) { wrap.innerHTML = ""; return; }
+    const groups = {};
+    for (const r of recs) { const k = String(r.task_name || r.name || r.task_id || r.task || "ping");
+      (groups[k] = groups[k] || []).push(r.value ?? r.latency ?? r.ping ?? 0); }
+    const colors = ["#38bdf8", "#2dd4bf", "#fbbf24", "#f472b6", "#a78bfa"];
+    const series = Object.values(groups).map((arr, i) => ({ arr, color: colors[i % colors.length], fill: i === 0 ? .12 : 0 }));
+    const last = series[0].arr[series[0].arr.length - 1];
+    wrap.innerHTML = `<div class="dgrid" style="grid-template-columns:1fr"><div class="dchart"><div class="ct"><b>${t("ping")}</b>
+      <span class="cs">${t("now")} <b>${esc(String(Math.round(last)))} ms</b></span></div><canvas></canvas></div></div>`;
+    drawMulti(wrap.querySelector("canvas"), series);
+  } catch(e) { $("dPing").innerHTML = ""; }
+}
+function openDetail(uuid){
+  if (!infos[uuid]) return;
+  detailUuid = uuid; detailRecs = [];
+  const info = infos[uuid];
+  $("dFlag").innerHTML = flagHTML(info.region);
+  $("dName").textContent = info.name || uuid;
+  $("dSub").textContent = `${info.os || ""} · ${info.arch || ""}`;
+  $("dChips").innerHTML = `
+    <span class="chip">${esc(info.virtualization || "—")}</span>
+    <span class="chip"><b>${info.cpu_cores || "?"}</b>&nbsp;vCPU</span>
+    <span class="chip">RAM&nbsp;<b>${fmtB(info.mem_total || 0)}</b></span>
+    <span class="chip">${t("disk")}&nbsp;<b>${fmtB(info.disk_total || 0)}</b></span>
+    <span class="chip">${esc(info.cpu_name || "")}</span>
+    <span class="chip">kernel ${esc(info.kernel_version || "—")}</span>`;
+  $("detailOverlay").hidden = false;
+  document.body.style.overflow = "hidden";
+  history.replaceState(null, "", "#node-" + uuid);
+  updateDetailStats(); loadDetailRecords();
+  if (detailStatTimer) clearInterval(detailStatTimer);
+  if (detailRecTimer) clearInterval(detailRecTimer);
+  detailStatTimer = setInterval(updateDetailStats, (parseInt(S.refreshRate) || 3) * 1000);
+  detailRecTimer = setInterval(loadDetailRecords, 60000);
+}
+function closeDetail(){
+  detailUuid = null;
+  $("detailOverlay").hidden = true;
+  document.body.style.overflow = "";
+  history.replaceState(null, "", location.pathname);
+  if (detailStatTimer) clearInterval(detailStatTimer);
+  if (detailRecTimer) clearInterval(detailRecTimer);
+}
+$("grid").addEventListener("click", e => { const c = e.target.closest(".node"); if (c && c.dataset.uuid) openDetail(c.dataset.uuid); });
+$("boardRows").addEventListener("click", e => { const c = e.target.closest(".brow"); if (c && c.dataset.uuid) openDetail(c.dataset.uuid); });
+$("dClose").addEventListener("click", closeDetail);
+$("detailOverlay").addEventListener("click", e => { if (e.target === $("detailOverlay")) closeDetail(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && detailUuid) closeDetail(); });
+$("dRanges").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  $("dRanges").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  detailHours = parseInt(b.dataset.h) || 4; loadDetailRecords(); });
+
+applySettings(); clock(); setInterval(clock, 1000);
+(async () => { await loadInfo(); applySettings(); tick(); loadRecords(); restartTick(); })();
+setInterval(loadInfo, 60000); setInterval(loadRecords, 60000);
+</script>
+</body>
+</html>

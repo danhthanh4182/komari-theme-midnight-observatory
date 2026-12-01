@@ -1,0 +1,177 @@
+{
+  "name": "Midnight Observatory",
+  "short": "midnight-observatory",
+  "description": "A midnight-glass observatory theme for Komari Monitor — hero fleet signal, live leaderboard, starfield background, alert thresholds, Vietnamese/English. No build step, single static page.",
+  "version": "1.3.9",
+  "author": "danhthanh4182",
+  "url": "https://github.com/danhthanh4182/komari-theme-midnight-observatory",
+  "preview": "preview.png",
+  "configuration": {
+    "type": "managed",
+    "icon": "Palette",
+    "name": "Midnight Observatory Settings",
+    "data": [
+      {
+        "name": "Appearance",
+        "type": "title"
+      },
+      {
+        "key": "colorTheme",
+        "name": "Color theme",
+        "type": "select",
+        "default": "midnight",
+        "options": "midnight,ocean,sunset,forest,violet,rose"
+      },
+      {
+        "key": "appearance",
+        "name": "Appearance",
+        "type": "select",
+        "default": "dark",
+        "options": "dark,light"
+      },
+      {
+        "key": "backgroundMode",
+        "name": "Background mode",
+        "type": "select",
+        "default": "starfield",
+        "options": "starfield,circuit,gradient"
+      },
+      {
+        "key": "metricsStyle",
+        "name": "Metrics style (CPU / RAM / Disk)",
+        "type": "select",
+        "default": "rings",
+        "options": "rings,bars"
+      },
+      {
+        "key": "cardLayout",
+        "name": "Node card layout",
+        "type": "select",
+        "default": "classic",
+        "options": "classic,compact"
+      },
+      {
+        "key": "spotlightEffect",
+        "name": "Spotlight hover effect",
+        "type": "switch",
+        "default": true
+      },
+      {
+        "name": "Content & Signal",
+        "type": "title"
+      },
+      {
+        "key": "announcement",
+        "name": "Announcement bar (empty = hidden)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "heroTextVi",
+        "name": "Hero text (Vietnamese)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "heroTextEn",
+        "name": "Hero text (English)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "heroSignalMetric",
+        "name": "Hero signal metric",
+        "type": "select",
+        "default": "cpu",
+        "options": "cpu,ram,traffic"
+      },
+      {
+        "key": "heroSignalHours",
+        "name": "Hero signal window (hours)",
+        "type": "select",
+        "default": "24",
+        "options": "1,4,12,24"
+      },
+      {
+        "name": "Leaderboard & Alerts",
+        "type": "title"
+      },
+      {
+        "key": "telemetryEnabled",
+        "name": "Show live leaderboard",
+        "type": "switch",
+        "default": true
+      },
+      {
+        "key": "telemetryMetric",
+        "name": "Leaderboard metric",
+        "type": "select",
+        "default": "cpu",
+        "options": "cpu,ram,disk,speed,traffic,connections,process,load,uptime"
+      },
+      {
+        "key": "telemetryLimit",
+        "name": "Leaderboard max nodes",
+        "type": "select",
+        "default": "5",
+        "options": "3,5,10"
+      },
+      {
+        "key": "cpuAlert",
+        "name": "CPU alert threshold (%)",
+        "type": "string",
+        "default": "90"
+      },
+      {
+        "key": "memoryAlert",
+        "name": "RAM alert threshold (%)",
+        "type": "string",
+        "default": "90"
+      },
+      {
+        "key": "diskAlert",
+        "name": "Disk alert threshold (%)",
+        "type": "string",
+        "default": "90"
+      },
+      {
+        "name": "Data & Language",
+        "type": "title"
+      },
+      {
+        "key": "showHistory",
+        "name": "Show history chart on node cards",
+        "type": "switch",
+        "default": true
+      },
+      {
+        "key": "historyHours",
+        "name": "History window (hours)",
+        "type": "select",
+        "default": "4",
+        "options": "1,4,12,24"
+      },
+      {
+        "key": "nodeSortMode",
+        "name": "Node sort",
+        "type": "select",
+        "default": "backend",
+        "options": "backend,weight_desc,weight_asc,name"
+      },
+      {
+        "key": "language",
+        "name": "Default language",
+        "type": "select",
+        "default": "vi",
+        "options": "vi,en"
+      },
+      {
+        "key": "refreshRate",
+        "name": "Live refresh interval (seconds)",
+        "type": "select",
+        "default": "3",
+        "options": "3,5,10"
+      }
+    ]
+  }
+}
